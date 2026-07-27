@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+dist-ssr/
+specimen.html
+
+# your data — the collections, pieces and images you make.
+# Deliberately NOT in the repo: uploaded screenshots stay private.
+# These are backed up separately, see "Backing up your cards" in the README.
+faces.db
+faces.db-shm
+faces.db-wal
+uploads/*
+!uploads/.gitkeep
+
+# macOS
+.DS_Store

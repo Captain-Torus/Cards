@@ -1,0 +1,34 @@
+{
+  "name": "faces",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node server/smoke.js && node server/e2e.js && node server/market-test.js && node server/auction-test.js && node server/upload-test.js && node server/serve-test.js",
+    "dev": "node server/dev.js",
+    "specimen": "vite build --ssr src/specimen.tsx --outDir dist-ssr && node dist-ssr/specimen.js > specimen.html",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "better-sqlite3": "^13.0.1",
+    "express": "^5.2.1",
+    "multer": "^2.2.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.5"
+  }
+}
