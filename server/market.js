@@ -85,8 +85,8 @@ function loadBill(billId) {
     JOIN coins c ON c.id = b.coin_id
     WHERE b.id = ?
   `).get(billId);
-  if (!bill) throw new MarketError('No such NFT.');
-  if (bill.status !== 'active') throw new MarketError('That NFT no longer exists.');
+  if (!bill) throw new MarketError('No such card.');
+  if (bill.status !== 'active') throw new MarketError('That card no longer exists.');
   return bill;
 }
 
@@ -166,7 +166,7 @@ export const buyListing = db.transaction((userId, listingId) => conserving(() =>
   const listing = db.prepare('SELECT * FROM listings WHERE id = ?').get(listingId);
   if (!listing) throw new MarketError('No such listing.');
   if (listing.status !== 'open') throw new MarketError('Someone else got there first.');
-  if (listing.seller_id === userId) throw new MarketError("You can't buy your own NFT.");
+  if (listing.seller_id === userId) throw new MarketError("You can't buy your own card.");
 
   const bill = loadBill(listing.bill_id);
   if (bill.owner_id !== listing.seller_id) throw new MarketError('That listing is stale.');

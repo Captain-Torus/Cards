@@ -112,7 +112,7 @@ function retireBill(bill) {
 
 function loadDenom(coinId, value) {
   const d = db.prepare('SELECT * FROM denominations WHERE coin_id = ? AND value = ?').get(coinId, value);
-  if (!d) throw new LedgerError(`This collection has no ${value} NFT.`);
+  if (!d) throw new LedgerError(`This set has no ${value} card.`);
   return d;
 }
 
@@ -122,14 +122,14 @@ function loadOwnedBill(userId, billId) {
     JOIN denominations d ON d.id = b.denom_id
     WHERE b.id = ?
   `).get(billId);
-  if (!bill) throw new LedgerError('No such NFT.');
-  if (bill.status !== 'active') throw new LedgerError('That NFT has already been cashed in.');
-  if (bill.owner_id !== userId) throw new LedgerError("That NFT isn't yours.");
+  if (!bill) throw new LedgerError('No such card.');
+  if (bill.status !== 'active') throw new LedgerError('That card has already been traded in.');
+  if (bill.owner_id !== userId) throw new LedgerError("That card isn't yours.");
   if (openListingFor(billId)) {
-    throw new LedgerError('That piece is listed for sale. Take it off the market first.');
+    throw new LedgerError('That card is up for trade. Take it down first.');
   }
   if (openAuctionFor(billId)) {
-    throw new LedgerError('That piece is at auction. Wait for it to finish.');
+    throw new LedgerError('That card is at auction. Wait for it to finish.');
   }
   return bill;
 }
@@ -142,19 +142,19 @@ export const launchCoin = db.transaction((creatorId, spec) => {
   const { name, ticker, symbol = '$', tagline = '', ink, paper, denominations,
           dropsAt = null, kind = 'collection' } = spec;
 
-  if (!name?.trim()) throw new LedgerError('Your collection needs a name.');
+  if (!name?.trim()) throw new LedgerError('Your set needs a name.');
   if (!/^[A-Z0-9]{2,8}$/.test(ticker || '')) {
     throw new LedgerError('Ticker must be 2-8 characters, A-Z and 0-9 only.');
   }
-  if (!denominations?.length) throw new LedgerError('Add at least one piece.');
+  if (!denominations?.length) throw new LedgerError('Add at least one card.');
 
   const values = denominations.map((d) => Number(d.value));
-  if (values.some((v) => !(v > 0))) throw new LedgerError('Every piece needs a price above zero.');
+  if (values.some((v) => !(v > 0))) throw new LedgerError('Every card needs a price above zero.');
   if (new Set(values).size !== values.length) {
-    throw new LedgerError('Two pieces have the same price. Each one needs its own.');
+    throw new LedgerError('Two cards have the same price. Each one needs its own.');
   }
   for (const d of denominations) {
-    if (!d.faceName?.trim()) throw new LedgerError(`The ${d.value} piece needs a name.`);
+    if (!d.faceName?.trim()) throw new LedgerError(`The ${d.value} card needs a name.`);
   }
 
   // The supply is exactly what the pieces are worth, and all of it is turned
@@ -257,16 +257,16 @@ export const makeChange = db.transaction((userId, billId, targetValue) => {
 /** Fuse several bills into one larger bill. Five $1s into a $5. */
 export const combineBills = db.transaction((userId, billIds, targetValue) => {
   if (!billIds?.length || billIds.length < 2) {
-    throw new LedgerError('Pick at least two NFTs to merge.');
+    throw new LedgerError('Pick at least two cards to merge.');
   }
   if (new Set(billIds).size !== billIds.length) {
-    throw new LedgerError('The same NFT is selected twice.');
+    throw new LedgerError('The same card is selected twice.');
   }
 
   const bills = billIds.map((id) => loadOwnedBill(userId, id));
   const coinId = bills[0].coin_id;
   if (bills.some((b) => b.coin_id !== coinId)) {
-    throw new LedgerError("You can't merge NFTs from different collections.");
+    throw new LedgerError("You can't merge cards from different sets.");
   }
 
   const sum = bills.reduce((t, b) => t + b.value, 0);
@@ -301,13 +301,13 @@ export { LedgerError };
  */
 export const editPiece = db.transaction((userId, denomId, changes) => {
   const denom = db.prepare('SELECT * FROM denominations WHERE id = ?').get(denomId);
-  if (!denom) throw new LedgerError('No such piece.');
+  if (!denom) throw new LedgerError('No such card.');
 
   const coin = db.prepare('SELECT * FROM coins WHERE id = ?').get(denom.coin_id);
   if (coin.creator_id !== userId) throw new LedgerError('Only the creator can edit this.');
 
   const faceName = changes.faceName?.trim();
-  if (faceName !== undefined && !faceName) throw new LedgerError('A piece needs a name.');
+  if (faceName !== undefined && !faceName) throw new LedgerError('A card needs a name.');
 
   db.prepare(`
     UPDATE denominations
@@ -323,12 +323,12 @@ export const editPiece = db.transaction((userId, denomId, changes) => {
 
     const clash = db.prepare('SELECT 1 FROM denominations WHERE coin_id = ? AND value = ? AND id != ?')
       .get(denom.coin_id, next, denomId);
-    if (clash) throw new LedgerError('Another piece already has that price.');
+    if (clash) throw new LedgerError('Another card already has that price.');
 
     const pieces = db.prepare("SELECT * FROM bills WHERE denom_id = ? AND status = 'active'").all(denomId);
     for (const piece of pieces) {
       if (piece.owner_id !== userId) {
-        throw new LedgerError("You can't change the price of a piece someone else owns.");
+        throw new LedgerError("You can't change the price of a card someone else owns.");
       }
       if (openListingFor(piece.id)) throw new LedgerError('Take it off the market before changing its price.');
       if (openAuctionFor(piece.id)) throw new LedgerError('It is at auction -- the price is locked until that ends.');
@@ -348,11 +348,11 @@ export const editPiece = db.transaction((userId, denomId, changes) => {
 /** Edits the collection itself. */
 export const editCollection = db.transaction((userId, coinId, changes) => {
   const coin = db.prepare('SELECT * FROM coins WHERE id = ?').get(coinId);
-  if (!coin) throw new LedgerError('No such collection.');
+  if (!coin) throw new LedgerError('No such set.');
   if (coin.creator_id !== userId) throw new LedgerError('Only the creator can edit this.');
 
   const name = changes.name?.trim();
-  if (name !== undefined && !name) throw new LedgerError('A collection needs a name.');
+  if (name !== undefined && !name) throw new LedgerError('A set needs a name.');
 
   db.prepare(`
     UPDATE coins SET name = COALESCE(?, name), tagline = COALESCE(?, tagline),

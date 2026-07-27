@@ -1,5 +1,13 @@
 // Exercises the real HTTP layer end to end, in-process on an ephemeral port.
 // Run: node server/e2e.js
+// Refuses to run unless pointed at a throwaway database.
+if (!process.env.FACES_DB) {
+  console.error('\n  Refusing to run: FACES_DB is not set.\n' +
+    '  These tests wipe their database. Run them with `npm test`, which\n' +
+    '  points them at a throwaway file, never your real cards.\n');
+  process.exit(1);
+}
+
 import http from 'node:http';
 import { createApp, errorHandler } from './app.js';
 import { db } from './db.js';
@@ -70,7 +78,7 @@ console.log('\npieces exist without minting');
 const coinAfter = await call('GET', `/api/coins/${coinId}`);
 check('a piece per price', coinAfter.body.pieces.length === 3, `got ${coinAfter.body.pieces?.length}`);
 check('the creator owns them', coinAfter.body.pieces.every((p) => p.owner_handle === 'byron'));
-check('gallery stats come through', coinAfter.body.stats?.pieces === 3, JSON.stringify(coinAfter.body.stats));
+check('gallery stats come through', coinAfter.body.stats?.cards === 3, JSON.stringify(coinAfter.body.stats));
 check('the collection is live', coinAfter.body.dropped === true);
 check('books balance', coinAfter.body.audit.balanced, JSON.stringify(coinAfter.body.audit));
 

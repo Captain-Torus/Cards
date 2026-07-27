@@ -38,7 +38,7 @@ export function CoinPage() {
   return (
     <>
       <header className="mb-8">
-        <Link to="/" className="text-sm text-[#8fa89a] hover:text-brass-300">← Collections</Link>
+        <Link to="/" className="text-sm text-[#8fa89a] hover:text-brass-300">← All sets</Link>
 
         <div className="flex flex-wrap items-start justify-between gap-6 mt-3">
           <div className="min-w-0">
@@ -46,7 +46,7 @@ export function CoinPage() {
               <h1 className="text-4xl font-bold tracking-tight">{coin.name}</h1>
               {coin.kind === 'single' && (
                 <span className="text-[11px] font-bold tracking-widest uppercase px-2 py-1 rounded
-                                 bg-white/10 text-[#cfe0d6]">Single piece</span>
+                                 bg-white/10 text-[#cfe0d6]">One of one</span>
               )}
               {!coin.dropped && (
                 <span className="text-[11px] font-bold tracking-widest uppercase px-2 py-1 rounded
@@ -64,13 +64,13 @@ export function CoinPage() {
 
           {mine && (
             <button className={`btn ${editing ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setEditing((e) => !e)}>
-              {editing ? 'Done editing' : 'Edit collection'}
+              {editing ? 'Done editing' : 'Edit set'}
             </button>
           )}
         </div>
 
         <dl className="flex flex-wrap gap-8 mt-6 pt-5 border-t border-white/10">
-          <Stat label="Pieces" value={stats.pieces} />
+          <Stat label="Cards" value={stats.cards} />
           <Stat label="Owners" value={stats.owners} />
           <Stat label="For sale" value={stats.forSale} />
           <Stat label="Floor" value={stats.floor != null ? money(stats.floor) : '—'} />
@@ -80,7 +80,7 @@ export function CoinPage() {
       </header>
 
       {editing && (
-        <CollectionEditor coin={coin} onSaved={() => { load(); refresh(); toast('Collection updated.'); }}
+        <CollectionEditor coin={coin} onSaved={() => { load(); refresh(); toast('Set updated.'); }}
           onError={(m) => toast(m, 'err')} />
       )}
 
@@ -93,7 +93,7 @@ export function CoinPage() {
             editing={editing}
             isMine={piece.owner_id === user?.id}
             onOpen={() => setFocus(piece)}
-            onEdited={() => { load(); toast('Piece updated.'); }}
+            onEdited={() => { load(); toast('Card updated.'); }}
             onError={(m) => toast(m, 'err')}
           />
         ))}
@@ -170,7 +170,7 @@ function PieceCard({ piece, coin, editing, isMine, onOpen, onEdited, onError }: 
             <span className="font-semibold">{money(piece.listing_price!)}</span>
           ) : (
             <span className="text-[#7d968a]">
-              {piece.last_sale != null ? `last ${money(piece.last_sale)}` : 'not for sale'}
+              {piece.last_sale != null ? `last ${money(piece.last_sale)}` : 'not for trade'}
             </span>
           )}
 
@@ -276,8 +276,8 @@ function CollectionEditor({ coin, onSaved, onError }: {
     <section className="panel p-5 mb-7 border-brass-400/40">
       <h2 className="font-bold mb-1">Editing</h2>
       <p className="text-xs text-[#7d968a] mb-4">
-        Each card below is editable too — change the picture, name, description or price.
-        Price can only change while you still own the piece and nothing is riding on it.
+        Every card below is editable — change the picture, name, description or price.
+        Price can only change while you still own the card and nothing is riding on it.
       </p>
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_90px_auto] items-end">
         <div>
@@ -349,7 +349,7 @@ function PieceDialog({ piece, coin, isMine, onClose, onDone, onError }: {
           )}
 
           <dl className="grid grid-cols-2 gap-3 mt-5 text-sm">
-            <Row label="Price" value={`${piece.symbol}${piece.value}`} />
+            <Row label="Book value" value={`${piece.symbol}${piece.value}`} />
             <Row label="Owner" value={isMine ? 'you' : `@${piece.owner_handle}`} />
             {piece.last_sale != null && <Row label="Last sale" value={money(piece.last_sale)} />}
             {piece.offer_count > 0 && <Row label="Offers" value={String(piece.offer_count)} />}
@@ -358,12 +358,12 @@ function PieceDialog({ piece, coin, isMine, onClose, onDone, onError }: {
           <div className="mt-6 pt-5 border-t border-white/10">
             {locked ? (
               <p className="text-sm text-brass-300">
-                Not tradeable until this collection drops
+                Not tradeable until this set drops
                 {coin.seconds_to_drop != null && <> — <Countdown seconds={coin.seconds_to_drop} /></>}.
               </p>
             ) : isMine ? (
               <p className="text-sm text-[#8fa89a]">
-                This one's yours. Sell or auction it from <Link to="/wallet" className="text-brass-300">My NFTs</Link>.
+                This one's yours. Sell or auction it from <Link to="/wallet" className="text-brass-300">My Binder</Link>.
               </p>
             ) : piece.auction_id ? (
               <>

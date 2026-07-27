@@ -1,4 +1,12 @@
 // Posts a real multipart upload against the real route. node server/upload-test.js
+// Refuses to run unless pointed at a throwaway database.
+if (!process.env.FACES_DB) {
+  console.error('\n  Refusing to run: FACES_DB is not set.\n' +
+    '  These tests wipe their database. Run them with `npm test`, which\n' +
+    '  points them at a throwaway file, never your real cards.\n');
+  process.exit(1);
+}
+
 import http from 'node:http';
 import { createApp, errorHandler } from './app.js';
 

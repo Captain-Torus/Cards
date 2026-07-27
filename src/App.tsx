@@ -80,13 +80,13 @@ function TopBar() {
     <header className="border-b border-brass-400/15 bg-felt-950/70 backdrop-blur sticky top-0 z-50">
       <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center gap-6">
         <Link to="/" className="text-xl font-bold tracking-tight text-brass-300 flex items-center gap-2">
-          <span className="text-2xl">💎</span> Faces
+          <span className="text-2xl">🃏</span> Cards
         </Link>
 
         <nav className="flex items-center gap-1">
-          <NavLink to="/" className={link} end>Collections</NavLink>
-          <NavLink to="/market" className={link}>Market</NavLink>
-          <NavLink to="/wallet" className={link}>My NFTs</NavLink>
+          <NavLink to="/" className={link} end>Sets</NavLink>
+          <NavLink to="/market" className={link}>Trading Post</NavLink>
+          <NavLink to="/wallet" className={link}>My Binder</NavLink>
         </nav>
 
         <div className="flex-1" />

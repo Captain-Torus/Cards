@@ -95,7 +95,7 @@ export interface Balance {
 }
 
 export interface CollectionStats {
-  pieces: number;
+  cards: number;
   owners: number;
   forSale: number;
   floor: number | null;

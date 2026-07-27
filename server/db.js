@@ -4,7 +4,11 @@ import path from 'node:path';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-export const db = new Database(path.join(root, 'faces.db'));
+// Tests set FACES_DB to a throwaway file so they can never touch real cards.
+const DB_FILE = process.env.FACES_DB || 'faces.db';
+export const dbPath = path.isAbsolute(DB_FILE) ? DB_FILE : path.join(root, DB_FILE);
+
+export const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 

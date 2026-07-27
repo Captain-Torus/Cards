@@ -62,7 +62,7 @@ export function Market() {
   async function toggleBots() {
     try {
       const { running } = await api.setBots(!data!.bots);
-      toast(running ? 'Bots are trading.' : 'Bots stopped.');
+      toast(running ? 'Collectors are trading.' : 'Collectors stopped.');
       load();
     } catch (err) {
       toast((err as Error).message, 'err');
@@ -73,10 +73,10 @@ export function Market() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4 mb-7">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">Market</h1>
+          <h1 className="text-4xl font-bold tracking-tight">Trading Post</h1>
           <p className="text-[#9fb8a8] mt-1">
-            {data.listings.length} for sale. Every NFT can be cashed in for its own price,
-            so that's the floor — the rest is what the serial is worth.
+            {data.listings.length} up for trade. Every card can be traded in for its book value,
+            so that's the floor — everything above it is what the serial is worth.
           </p>
         </div>
 
@@ -88,9 +88,9 @@ export function Market() {
           <button
             className={`btn ${data.bots ? 'btn-primary' : 'btn-ghost'}`}
             onClick={toggleBots}
-            title="Four bots that bid, buy and resell on their own"
+            title="Four collectors that bid, buy and resell on their own"
           >
-            {data.bots ? '🤖 Bots on' : '🤖 Bots off'}
+            {data.bots ? '🤖 Collectors on' : '🤖 Collectors off'}
           </button>
         </div>
       </header>
@@ -113,7 +113,7 @@ export function Market() {
               <div className="panel p-14 text-center">
                 <div className="text-5xl mb-4">⏳</div>
                 <h2 className="text-2xl font-bold mb-2">No auctions running</h2>
-                <p className="text-[#9fb8a8]">Start one from My NFTs, or wait for a bot to.</p>
+                <p className="text-[#9fb8a8]">Start one from My Binder, or wait for a collector to.</p>
               </div>
             ) : (
               <div className="billfold">
@@ -166,11 +166,11 @@ export function Market() {
           {!sorted.length ? (
             <div className="panel p-14 text-center">
               <div className="text-5xl mb-4">🏷️</div>
-              <h2 className="text-2xl font-bold mb-2">Nothing for sale</h2>
+              <h2 className="text-2xl font-bold mb-2">Nothing up for trade</h2>
               <p className="text-[#9fb8a8] mb-6">
-                List one of yours, or switch the bots on and wait — they'll start trading.
+                Put one of yours up, or switch the collectors on and wait — they trade on their own.
               </p>
-              <Link to="/wallet" className="btn btn-primary inline-block">Go to my NFTs</Link>
+              <Link to="/wallet" className="btn btn-primary inline-block">Open my binder</Link>
             </div>
           ) : (
             <div className="billfold">
@@ -185,8 +185,8 @@ export function Market() {
                         <div className="font-bold text-lg leading-tight">{money(l.price)}</div>
                         <div className="text-[11px] text-[#8fa89a] truncate">
                           {over >= 1
-                            ? `${over.toFixed(1)}× its ${l.symbol}${l.value} price`
-                            : `under its ${l.symbol}${l.value} price`}
+                            ? `${over.toFixed(1)}× book value`
+                            : `under book value`}
                           {' · '}
                           {l.seller_is_bot ? '🤖' : ''}@{l.seller_handle}
                         </div>
@@ -212,9 +212,9 @@ export function Market() {
         </div>
 
         <aside className="panel p-5 lg:sticky lg:top-24">
-          <h2 className="font-bold mb-3">Recent sales</h2>
+          <h2 className="font-bold mb-3">Recent trades</h2>
           {!data.trades.length ? (
-            <p className="text-sm text-[#7d968a]">No sales yet.</p>
+            <p className="text-sm text-[#7d968a]">No trades yet.</p>
           ) : (
             <ul className="space-y-2.5 text-sm max-h-[560px] overflow-y-auto">
               {data.trades.map((t: Trade, i) => (

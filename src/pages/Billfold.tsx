@@ -76,9 +76,9 @@ export function Billfold() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4 mb-7">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">@{wallet.user.handle}'s NFTs</h1>
+          <h1 className="text-4xl font-bold tracking-tight">@{wallet.user.handle}'s binder</h1>
           <p className="text-[#9fb8a8] mt-1">
-            {wallet.bills.length} {wallet.bills.length === 1 ? 'NFT' : 'NFTs'} · {money(wallet.user.cash)} cash
+            {wallet.bills.length} {wallet.bills.length === 1 ? 'card' : 'cards'} · {money(wallet.user.cash)}
           </p>
         </div>
 
@@ -97,7 +97,7 @@ export function Billfold() {
       {wallet.incoming.length > 0 && (
         <section className="panel p-5 mb-6 border-brass-400/40">
           <h2 className="font-bold mb-1">
-            {wallet.incoming.length} {wallet.incoming.length === 1 ? 'offer' : 'offers'} on your NFTs
+            {wallet.incoming.length} {wallet.incoming.length === 1 ? 'offer' : 'offers'} on your cards
           </h2>
           <p className="text-xs text-[#7d968a] mb-4">
             The money is already set aside — accepting pays you instantly.
@@ -130,7 +130,7 @@ export function Billfold() {
 
       {wallet.balances.length > 0 && (
         <section className="panel p-5 mb-7">
-          <h2 className="label mb-3">Tokens — spend these to mint</h2>
+          <h2 className="label mb-3">Credit — spend this on new cards</h2>
           <div className="flex flex-wrap gap-3">
             {wallet.balances.map((b) => (
               <Link key={b.coin_id} to={`/coin/${b.coin_id}`}
@@ -148,12 +148,12 @@ export function Billfold() {
 
       {!wallet.bills.length ? (
         <div className="panel p-14 text-center">
-          <div className="text-5xl mb-4">💎</div>
-          <h2 className="text-2xl font-bold mb-2">No NFTs yet</h2>
-          <p className="text-[#9fb8a8] mb-6">Mint one from a collection, or buy one on the market.</p>
+          <div className="text-5xl mb-4">🃏</div>
+          <h2 className="text-2xl font-bold mb-2">Your binder is empty</h2>
+          <p className="text-[#9fb8a8] mb-6">Make a set of your own, or pick something up at the trading post.</p>
           <div className="flex gap-2 justify-center">
-            <Link to="/" className="btn btn-primary">Browse collections</Link>
-            <Link to="/market" className="btn btn-ghost">Go to market</Link>
+            <Link to="/" className="btn btn-primary">Browse sets</Link>
+            <Link to="/market" className="btn btn-ghost">Trading post</Link>
           </div>
         </div>
       ) : (
@@ -163,7 +163,7 @@ export function Billfold() {
               <h2 className="text-xl font-bold mb-4 flex items-center gap-3">
                 {bills[0].coin_name}
                 <span className="text-xs text-[#7d968a] font-normal">
-                  {bills.length} {bills.length === 1 ? 'NFT' : 'NFTs'}
+                  {bills.length} {bills.length === 1 ? 'card' : 'cards'}
                 </span>
               </h2>
               <div className="billfold">
@@ -182,7 +182,7 @@ export function Billfold() {
                       {listed && (
                         <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full
                                         bg-brass-400 text-[#23180a] text-[11px] font-bold whitespace-nowrap shadow-lg">
-                          For sale · {money(listed.price)}
+                          For trade · {money(listed.price)}
                         </div>
                       )}
                       {auction && (
@@ -211,7 +211,7 @@ export function Billfold() {
           onAuction={(b) => setAuctioning(b)}
           onUnlist={(listingId) => run(() => api.unlist(listingId), () => 'Taken off the market.')}
           onRedeem={(b) => run(() => api.redeem(b.id), (r: any) =>
-            `Cashed in ${serial(r.serial)} for ${r.value} ${b.ticker}. That serial is gone forever.`)}
+            `Traded in ${serial(r.serial)} for ${r.value}. That serial is gone forever.`)}
           onChange={(b, target) => run(() => api.change(b.id, target), (r: any) =>
             `Split into ${r.minted.length}× ${target}.`)}
           onCombine={(ids, target) => run(() => api.combine(ids, target), (r: any) =>
@@ -265,7 +265,7 @@ function OfferRow({ offer, kind, busy, onAccept, onWithdraw }: {
         </div>
         <div className="text-[11px] text-[#7d968a]">
           {kind === 'incoming' ? 'from ' : 'to '}{isBot ? '🤖' : ''}@{who}
-          {' · '}its price is {offer.symbol}{offer.value}
+          {' · '}book value {offer.symbol}{offer.value}
         </div>
       </div>
       {kind === 'incoming'
@@ -289,7 +289,7 @@ function SellDialog({ bill, onClose, onDone, onError }: {
     setBusy(true);
     try {
       await api.list(bill.id, Number(price));
-      onDone(`${bill.face_name} ${serial(bill.serial)} listed at ${money(Number(price))}.`);
+      onDone(`${bill.face_name} ${serial(bill.serial)} is up for trade at ${money(Number(price))}.`);
     } catch (err) {
       onError((err as Error).message);
     } finally {
@@ -302,7 +302,7 @@ function SellDialog({ bill, onClose, onDone, onError }: {
       <div className="panel p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-bold mb-1">Sell {bill.face_name} {serial(bill.serial)}</h2>
         <p className="text-sm text-[#9fb8a8] mb-4">
-          Its own price is {bill.symbol}{bill.value}
+          Book value {bill.symbol}{bill.value}
           {bill.rarity_tags.length > 0 && <> · {bill.rarity_tags.map((t) => t.label).join(', ')}</>}
         </p>
         <label className="label">Asking price</label>
@@ -313,7 +313,7 @@ function SellDialog({ bill, onClose, onDone, onError }: {
         </p>
         <div className="flex gap-2 mt-5">
           <button className="btn btn-primary flex-1" disabled={busy || !(Number(price) > 0)} onClick={submit}>
-            {busy ? 'Listing…' : 'List for sale'}
+            {busy ? 'Listing…' : 'Put up for trade'}
           </button>
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         </div>
@@ -380,7 +380,7 @@ function ActionBar({ bills, wallet, busy, onClear, onSell, onAuction, onUnlist, 
             <button className="btn btn-primary" disabled={busy} onClick={() => onSell(one)}>Sell</button>
             <button className="btn btn-ghost" disabled={busy} onClick={() => onAuction(one)}>Auction</button>
             <button className="btn btn-danger" disabled={busy} onClick={() => onRedeem(one)}>
-              Cash in for {one.value} {one.ticker}
+              Trade in
             </button>
             {changeInto.length > 0 && (
               <div className="flex items-center gap-1.5">
@@ -405,8 +405,8 @@ function ActionBar({ bills, wallet, busy, onClear, onSell, onAuction, onUnlist, 
           ) : (
             <span className="text-sm text-[#8fa89a]">
               {!sameCoin
-                ? 'Those are from different collections.'
-                : `No ${sum.toLocaleString()} NFT exists to merge these into.`}
+                ? 'Those are from different sets.'
+                : `No ${sum.toLocaleString()} card exists to merge these into.`}
             </span>
           )
         )}

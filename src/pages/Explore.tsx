@@ -19,13 +19,13 @@ export function Explore() {
   if (!coins.length) {
     return (
       <div className="panel p-14 text-center max-w-2xl mx-auto">
-        <div className="text-6xl mb-4">💎</div>
-        <h1 className="text-3xl font-bold mb-2">Nothing here yet</h1>
+        <div className="text-6xl mb-4">🃏</div>
+        <h1 className="text-3xl font-bold mb-2">No sets yet</h1>
         <p className="text-[#9fb8a8] mb-7 leading-relaxed">
-          Nobody has made a collection yet. Create one, put whoever you like on the cards,
-          and start minting — every NFT gets its own serial number.
+          Nobody has made a set yet. Make one, put whoever you like on the cards —
+          every card gets its own serial number, and the low ones are the ones people want.
         </p>
-        <Link to="/launch" className="btn btn-primary inline-block">Create the first collection</Link>
+        <Link to="/launch" className="btn btn-primary inline-block">Make the first set</Link>
       </div>
     );
   }
@@ -33,9 +33,9 @@ export function Explore() {
   return (
     <>
       <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-1 tracking-tight">Collections</h1>
+        <h1 className="text-4xl font-bold mb-1 tracking-tight">Sets</h1>
         <p className="text-[#9fb8a8]">
-          {coins.length} {coins.length === 1 ? 'collection' : 'collections'}. Click one to see every piece.
+          {coins.length} {coins.length === 1 ? 'set' : 'sets'}. Open one to see every card in it.
         </p>
       </div>
 

@@ -1,6 +1,14 @@
 // Boots the real dev server as a child process and hits it over real HTTP --
 // the same path the browser takes. This is what catches "404" and
 // "cannot reach the server". Run: node server/serve-test.js
+// Refuses to run unless pointed at a throwaway database.
+if (!process.env.FACES_DB) {
+  console.error('\n  Refusing to run: FACES_DB is not set.\n' +
+    '  These tests wipe their database. Run them with `npm test`, which\n' +
+    '  points them at a throwaway file, never your real cards.\n');
+  process.exit(1);
+}
+
 import { spawn } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -8,7 +16,7 @@ const PORT = 5199;
 const base = `http://localhost:${PORT}`;
 
 const child = spawn('node', ['server/dev.js'], {
-  env: { ...process.env, PORT: String(PORT) },
+  env: { ...process.env, PORT: String(PORT), FACES_DB: process.env.FACES_DB },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = '';
@@ -87,7 +95,7 @@ if (up) {
   const gallery = await as(1, `/coins/${coinId}`);
   check('pieces exist with no minting step', gallery.body.pieces?.length === 3,
     JSON.stringify(gallery.body.pieces?.length));
-  check('the gallery reports its stats', gallery.body.stats?.pieces === 3);
+  check('the set reports its stats', gallery.body.stats?.cards === 3);
   const [n1, n2] = gallery.body.pieces;
 
   const listed = await as(1, '/list', { billId: n1.id, price: 55 });

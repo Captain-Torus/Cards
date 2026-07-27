@@ -1,4 +1,12 @@
 // Auctions, drops, editing, and auto-created pieces. node server/auction-test.js
+// Refuses to run unless pointed at a throwaway database.
+if (!process.env.FACES_DB) {
+  console.error('\n  Refusing to run: FACES_DB is not set.\n' +
+    '  These tests wipe their database. Run them with `npm test`, which\n' +
+    '  points them at a throwaway file, never your real cards.\n');
+  process.exit(1);
+}
+
 import { db } from './db.js';
 import * as ledger from './ledger.js';
 import * as market from './market.js';

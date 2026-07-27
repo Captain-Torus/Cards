@@ -1,8 +1,7 @@
-# 💎 Faces
+# 🃏 Cards
 
-An NFT maker. Create a collection — or a single piece — put a picture on each
-card, give each one a price. Every piece exists the moment you create it; there
-is no minting step.
+An online trading card maker. Design your own sets, put a picture on each card, give each one a price. Every
+card exists the moment you make it.
 
 Sell at a fixed price, run a timed auction, or take offers. Four bots trade
 alongside you. Fully simulated: real server, real database, no blockchain and no
@@ -48,12 +47,24 @@ does.
 | **Cash in** | Destroy a piece for its price in tokens. Its serial retires forever. |
 | **Split / Merge** | Break a piece into smaller ones, or fuse them back. |
 
+## Your cards are backed up automatically
+
+Every time the app starts, it snapshots the database and all uploaded pictures
+into iCloud Drive (`faces-backups/`), keeping the last 30. Nothing to remember.
+Run one by hand any time with `npm run backup`.
+
+To restore: copy `faces.db` and `uploads/` from a snapshot back into the
+project, deleting any leftover `faces.db-wal` and `faces.db-shm` first.
+
 ## Test it
 
 ```bash
 npm test           # 202 checks, including booting the real server over HTTP
 npm run specimen   # renders specimen.html, a sheet of sample cards
 ```
+
+The tests wipe their database, so they refuse to run unless pointed at a
+throwaway file. `npm test` does that for you — they can never touch real cards.
 
 ## How it works
 

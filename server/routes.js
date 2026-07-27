@@ -102,7 +102,7 @@ router.get('/coins/:id', wrap((req, res) => {
     SELECT c.*, u.handle AS creator_handle, u.color AS creator_color
     FROM coins c JOIN users u ON u.id = c.creator_id WHERE c.id = ?
   `).get(req.params.id);
-  if (!coin) return res.status(404).json({ error: 'No such collection.' });
+  if (!coin) return res.status(404).json({ error: 'No such set.' });
 
   coin.denominations = db.prepare(`
     SELECT d.*,
@@ -144,7 +144,7 @@ router.get('/coins/:id', wrap((req, res) => {
   const sales = db.prepare('SELECT price FROM trades WHERE coin_id = ?').all(coin.id).map((t) => t.price);
   const forSale = coin.pieces.filter((p) => p.listing_price != null).map((p) => p.listing_price);
   coin.stats = {
-    pieces: coin.pieces.length,
+    cards: coin.pieces.length,
     owners: new Set(coin.pieces.map((p) => p.owner_id)).size,
     forSale: forSale.length,
     floor: forSale.length ? Math.min(...forSale) : null,

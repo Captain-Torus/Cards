@@ -3,6 +3,7 @@
 import { createServer } from 'vite';
 import { createApp, errorHandler } from './app.js';
 import { startBots } from './bots.js';
+import { startBackups } from './backup.js';
 
 const PORT = Number(process.env.PORT) || 5173;
 
@@ -12,6 +13,7 @@ const vite = await createServer({ server: { middlewareMode: true }, appType: 'sp
 app.use(vite.middlewares);
 app.use(errorHandler);
 
+startBackups();
 startBots();
 
 app.listen(PORT, () => {

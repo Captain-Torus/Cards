@@ -4,11 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node server/smoke.js && node server/e2e.js && node server/market-test.js && node server/auction-test.js && node server/upload-test.js && node server/serve-test.js",
+    "test": "FACES_DB=test.db node server/smoke.js && FACES_DB=test.db node server/e2e.js && FACES_DB=test.db node server/market-test.js && FACES_DB=test.db node server/auction-test.js && FACES_DB=test.db node server/upload-test.js && FACES_DB=test.db node server/serve-test.js; rm -f test.db test.db-wal test.db-shm",
     "dev": "node server/dev.js",
     "specimen": "vite build --ssr src/specimen.tsx --outDir dist-ssr && node dist-ssr/specimen.js > specimen.html",
     "build": "vite build",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "backup": "node server/backup.js"
   },
   "keywords": [],
   "author": "",

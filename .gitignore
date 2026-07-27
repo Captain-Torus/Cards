@@ -17,3 +17,4 @@ uploads/*
 
 # macOS
 .DS_Store
+test.db*

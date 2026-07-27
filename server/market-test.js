@@ -1,4 +1,12 @@
 // Market rules and cash conservation. node server/market-test.js
+// Refuses to run unless pointed at a throwaway database.
+if (!process.env.FACES_DB) {
+  console.error('\n  Refusing to run: FACES_DB is not set.\n' +
+    '  These tests wipe their database. Run them with `npm test`, which\n' +
+    '  points them at a throwaway file, never your real cards.\n');
+  process.exit(1);
+}
+
 import { db } from './db.js';
 import * as ledger from './ledger.js';
 import * as market from './market.js';
@@ -51,17 +59,17 @@ check('symbol defaults to $', db.prepare('SELECT symbol FROM coins WHERE id = ?'
 console.log('\nlisting');
 const listing = market.listBill(ALICE, nftA.id, 60);
 check('listed at the asking price', listing.price === 60);
-throws('cannot list the same NFT twice', () => market.listBill(ALICE, nftA.id, 70), /already listed/);
+throws('cannot list the same card twice', () => market.listBill(ALICE, nftA.id, 70), /already listed/);
 throws("cannot list what isn't yours", () => market.listBill(BOB, nftB.id, 10), /isn't yours/);
 throws('price must be positive', () => market.listBill(ALICE, nftB.id, 0), /more than zero/);
-throws('a listed NFT cannot be cashed in', () => ledger.redeemBill(ALICE, nftA.id), /listed for sale/);
-throws('a listed NFT cannot be split', () => ledger.makeChange(ALICE, nftA.id, 4), /listed for sale/);
+throws('a card up for trade cannot be traded in', () => ledger.redeemBill(ALICE, nftA.id), /up for trade/);
+throws('a card up for trade cannot be split', () => ledger.makeChange(ALICE, nftA.id, 4), /up for trade/);
 
 console.log('\nbuying');
 throws('cannot buy your own', () => market.buyListing(ALICE, listing.id), /your own/);
 const aliceBefore = cash(ALICE), bobBefore = cash(BOB);
 market.buyListing(BOB, listing.id);
-check('NFT changed hands', owner(nftA.id) === BOB);
+check('the card changed hands', owner(nftA.id) === BOB);
 check('buyer paid', cash(BOB) === bobBefore - 60);
 check('seller was paid', cash(ALICE) === aliceBefore + 60);
 check('no money created', Math.abs(market.totalCash() - WORLD) < 1e-6, String(market.totalCash()));
@@ -73,7 +81,7 @@ const carlBefore = cash(CARL);
 const offer = market.makeOffer(CARL, nftB.id, 40);
 check('cash left the buyer immediately', cash(CARL) === carlBefore - 40);
 check('world total still balances', Math.abs(market.totalCash() - WORLD) < 1e-6);
-throws('cannot offer twice on one NFT', () => market.makeOffer(CARL, nftB.id, 50), /already have an offer/);
+throws('cannot offer twice on one card', () => market.makeOffer(CARL, nftB.id, 50), /already have an offer/);
 throws('cannot offer on your own', () => market.makeOffer(ALICE, nftB.id, 50), /already own/);
 throws('cannot offer more cash than you have',
   () => market.makeOffer(CARL, nftC.id, 1e9), /Not enough cash/);
@@ -87,7 +95,7 @@ const offer2 = market.makeOffer(CARL, nftB.id, 45);
 const aliceBefore2 = cash(ALICE);
 throws('only the owner can accept', () => market.acceptOffer(BOB, offer2.id), /isn't yours/);
 market.acceptOffer(ALICE, offer2.id);
-check('NFT went to the bidder', owner(nftB.id) === CARL);
+check('the card went to the bidder', owner(nftB.id) === CARL);
 check('seller collected the held money', cash(ALICE) === aliceBefore2 + 45);
 check('buyer paid nothing extra at accept time', cash(CARL) === carlBefore - 45);
 check('world total balances', Math.abs(market.totalCash() - WORLD) < 1e-6);
@@ -104,7 +112,7 @@ check('the losing offer is closed',
   db.prepare('SELECT status FROM offers WHERE id = ?').get(loser.id).status === 'void');
 check('world total balances', Math.abs(market.totalCash() - WORLD) < 1e-6);
 
-console.log('\ndestroying an NFT refunds its bidders');
+console.log('\ndestroying a card refunds its bidders');
 // Everything above changed hands, so this needs pieces Alice still owns.
 const spareId = ledger.launchCoin(ALICE, {
   name: 'Spares', ticker: 'SPARE', ink: '#fff', paper: '#000',
@@ -145,7 +153,7 @@ check('bots never broke cash conservation',
 check('bots never broke the token ledger', ledger.auditCoin(coinId).balanced);
 const botOwned = db.prepare("SELECT COUNT(*) c FROM bills b JOIN users u ON u.id = b.owner_id WHERE u.is_bot = 1 AND b.status='active'").get().c;
 const botOffers = db.prepare("SELECT COUNT(*) c FROM offers o JOIN users u ON u.id = o.buyer_id WHERE u.is_bot = 1 AND o.status='open'").get().c;
-check('bots ended up holding NFTs or bidding on them', botOwned + botOffers > 0,
+check('collectors ended up holding cards or bidding on them', botOwned + botOffers > 0,
   `owned ${botOwned}, bidding ${botOffers}`);
 check('no bot went into negative cash',
   db.prepare('SELECT COUNT(*) c FROM users WHERE cash < 0').get().c === 0);
