@@ -92,6 +92,14 @@ if (up) {
   check('created a collection over HTTP', made.status === 200, JSON.stringify(made.body));
   const coinId = made.body.id;
 
+  const draft = await as(1, `/coins/${coinId}`);
+  check('a new set is a draft', draft.body.published === 0, String(draft.body.published));
+  const early = await as(2, '/offer', { billId: draft.body.pieces[0].id, price: 5 });
+  check('a draft cannot be traded', early.status === 400, JSON.stringify(early.body));
+
+  const pub = await as(1, `/collection/${coinId}/publish`, { listAll: false });
+  check('publishing works over HTTP', pub.status === 200, JSON.stringify(pub.body));
+
   const gallery = await as(1, `/coins/${coinId}`);
   check('pieces exist with no minting step', gallery.body.pieces?.length === 3,
     JSON.stringify(gallery.body.pieces?.length));
@@ -164,11 +172,12 @@ if (up) {
     denominations: [{ value: 9, faceName: 'Soon' }],
   });
   check('scheduled a drop', drop.status === 200, JSON.stringify(drop.body));
+  await as(1, `/collection/${drop.body.id}/publish`, { listAll: false });
   const dropView = await as(2, `/coins/${drop.body.id}`);
   check('it reads as not yet dropped', dropView.body.dropped === false);
   check('it counts down', dropView.body.seconds_to_drop > 0, String(dropView.body.seconds_to_drop));
-  const early = await as(1, '/list', { billId: dropView.body.pieces[0].id, price: 20 });
-  check('it cannot be sold before it drops', early.status === 400, JSON.stringify(early.body));
+  const beforeDrop = await as(1, '/list', { billId: dropView.body.pieces[0].id, price: 20 });
+  check('it cannot be sold before it drops', beforeDrop.status === 400, JSON.stringify(beforeDrop.body));
 
   // ---- the bots ----
   // Look across every human account: byron's own pieces are tied up in an

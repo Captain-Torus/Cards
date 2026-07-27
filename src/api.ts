@@ -58,6 +58,8 @@ export const api = {
     post<Denomination>(`/piece/${denomId}`, changes),
   editCollection: (coinId: number, changes: Record<string, unknown>) =>
     post<Coin>(`/collection/${coinId}`, changes),
+  publish: (coinId: number) => post(`/collection/${coinId}/publish`, {}),
+  unpublish: (coinId: number) => post(`/collection/${coinId}/unpublish`, {}),
 
   async upload(file: File) {
     const form = new FormData();

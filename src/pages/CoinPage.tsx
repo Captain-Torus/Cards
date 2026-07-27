@@ -16,6 +16,7 @@ export function CoinPage() {
   const [coin, setCoin] = useState<Coin | null>(null);
   const [editing, setEditing] = useState(false);
   const [focus, setFocus] = useState<Piece | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     api.coin(id!).then(setCoin).catch(() => setCoin(null));
@@ -28,6 +29,36 @@ export function CoinPage() {
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [load]);
+
+  async function publish() {
+    setBusy(true);
+    try {
+      const r = await api.publish(coin!.id) as { listed: number };
+      toast(r.listed
+        ? `${coin!.name} is live — ${r.listed} ${r.listed === 1 ? 'card' : 'cards'} up for trade at book value.`
+        : `${coin!.name} is live.`);
+      load();
+      refresh();
+    } catch (err) {
+      toast((err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unpublish() {
+    setBusy(true);
+    try {
+      await api.unpublish(coin!.id);
+      toast(`${coin!.name} is back to a draft. Everything came off the market.`);
+      load();
+      refresh();
+    } catch (err) {
+      toast((err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (!coin) return <p className="text-[#8fa89a]">Loading…</p>;
 
@@ -44,6 +75,10 @@ export function CoinPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-4xl font-bold tracking-tight">{coin.name}</h1>
+              {!coin.published && (
+                <span className="text-[11px] font-bold tracking-widest uppercase px-2 py-1 rounded
+                                 bg-white/12 text-[#cfe0d6]">Draft — only you can see this</span>
+              )}
               {coin.kind === 'single' && (
                 <span className="text-[11px] font-bold tracking-widest uppercase px-2 py-1 rounded
                                  bg-white/10 text-[#cfe0d6]">One of one</span>
@@ -63,9 +98,20 @@ export function CoinPage() {
           </div>
 
           {mine && (
-            <button className={`btn ${editing ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setEditing((e) => !e)}>
-              {editing ? 'Done editing' : 'Edit set'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button className={`btn ${editing ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setEditing((e) => !e)}>
+                {editing ? 'Done editing' : 'Edit set'}
+              </button>
+              {coin.published ? (
+                <button className="btn btn-ghost" disabled={busy} onClick={unpublish}>
+                  Take off the market
+                </button>
+              ) : (
+                <button className="btn btn-primary" disabled={busy} onClick={publish}>
+                  Publish set
+                </button>
+              )}
+            </div>
           )}
         </div>
 

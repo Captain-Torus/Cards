@@ -46,6 +46,29 @@ const coinId = ledger.launchCoin(ALICE, {
   ],
 });
 const pieces = db.prepare("SELECT * FROM bills WHERE coin_id = ? AND status = 'active'").all(coinId);
+
+console.log('\ndrafts are private until published');
+check('a new set starts as a draft',
+  db.prepare('SELECT published FROM coins WHERE id = ?').get(coinId).published === 0);
+throws('a draft cannot be listed', () => market.listBill(ALICE, pieces[0].id, 10), /published/);
+throws('nobody can offer on a draft', () => market.makeOffer(BOB, pieces[0].id, 10), /published/);
+throws('a draft cannot be auctioned', () => market.startAuction(ALICE, pieces[0].id, 10, 60), /published/);
+throws('only the maker can publish', () => ledger.publishSet(BOB, coinId), /Only the maker/);
+
+const published = ledger.publishSet(ALICE, coinId);
+check('publishing puts every card up for trade', published.listed === 3, JSON.stringify(published));
+check('they are listed at book value', db.prepare(`
+  SELECT COUNT(*) c FROM listings l JOIN bills b ON b.id = l.bill_id
+  JOIN denominations d ON d.id = b.denom_id
+  WHERE b.coin_id = ? AND l.status = 'open' AND l.price = d.value`).get(coinId).c === 3);
+throws('cannot publish twice', () => ledger.publishSet(ALICE, coinId), /already published/);
+
+// Back to a draft for the rest of the tests, which manage their own listings.
+ledger.unpublishSet(ALICE, coinId);
+check('unpublishing clears the market',
+  db.prepare("SELECT COUNT(*) c FROM listings WHERE status = 'open'").get().c === 0);
+throws('an unpublished set is off limits again', () => market.makeOffer(BOB, pieces[0].id, 10), /published/);
+ledger.publishSet(ALICE, coinId, { listAll: false });
 check('one piece per price, created on the spot', pieces.length === 3, `got ${pieces.length}`);
 check('the creator owns them all', pieces.every((p) => p.owner_id === ALICE));
 check('supply is exactly what the pieces are worth',
@@ -63,6 +86,7 @@ const singleId = ledger.launchCoin(BOB, {
   name: 'One Artwork', ticker: 'ART', kind: 'single', ink: '#fff', paper: '#000',
   denominations: [{ value: 500, faceName: 'The Only One' }],
 });
+ledger.publishSet(BOB, singleId, { listAll: false });
 check('a single piece is just a collection of one',
   db.prepare("SELECT COUNT(*) c FROM bills WHERE coin_id = ?").get(singleId).c === 1);
 check('it is tagged as a single',
@@ -139,6 +163,7 @@ const dropId = ledger.launchCoin(ALICE, {
   name: 'Future Drop', ticker: 'DROP', ink: '#fff', paper: '#000', dropsAt: soon,
   denominations: [{ value: 15, faceName: 'Not Yet' }],
 });
+ledger.publishSet(ALICE, dropId, { listAll: false });
 const dropPiece = db.prepare('SELECT * FROM bills WHERE coin_id = ?').get(dropId);
 check('the pieces exist before the drop', !!dropPiece);
 throws('cannot list before the drop', () => market.listBill(ALICE, dropPiece.id, 20), /hasn't dropped/);
@@ -159,9 +184,22 @@ const botOffer = db.prepare(`
   WHERE o.status = 'open' AND u.is_bot = 1
   AND (SELECT owner_id FROM bills WHERE id = o.bill_id) = ? LIMIT 1
 `).get(ALICE);
-check('a bot bid on a human-owned piece', !!botOffer);
-if (botOffer) market.acceptOffer(ALICE, botOffer.id);
-check('the bot now owns a piece',
+check('collectors never make unsolicited offers', !botOffer,
+  'a bot made an offer, which it should not do any more');
+
+// Collectors only act on things people deliberately put up, so sell one.
+const sellable = db.prepare(`
+  SELECT b.id, d.value, b.owner_id FROM bills b
+  JOIN denominations d ON d.id = b.denom_id
+  JOIN coins c ON c.id = b.coin_id
+  WHERE c.published = 1 AND b.status = 'active' AND b.owner_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.bill_id = b.id AND l.status='open')
+    AND NOT EXISTS (SELECT 1 FROM auctions a WHERE a.bill_id = b.id AND a.status='open') LIMIT 1
+`).get();
+check('there is something a collector could buy', !!sellable, 'nothing listable');
+if (sellable) market.listBill(sellable.owner_id, sellable.id, Math.max(1, sellable.value * 0.4));
+for (let i = 0; i < 200; i++) if (bots.tick()) acted++;
+check('a collector bought the listing',
   db.prepare("SELECT COUNT(*) c FROM bills b JOIN users u ON u.id = b.owner_id WHERE u.is_bot = 1 AND b.status='active'").get().c > 0);
 
 for (let i = 0; i < 400; i++) if (bots.tick()) acted++;

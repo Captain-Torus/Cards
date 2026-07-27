@@ -43,6 +43,7 @@ const coinId = ledger.launchCoin(ALICE, {
   name: 'Test', ticker: 'TEST', symbol: '◈', ink: '#fff', paper: '#000',
   denominations: [{ value: 20, faceName: 'A' }, { value: 21, faceName: 'B' }, { value: 22, faceName: 'C' }],
 });
+ledger.publishSet(ALICE, coinId, { listAll: false });
 const [nftA, nftB, nftC] = db.prepare(`
   SELECT b.*, d.value FROM bills b JOIN denominations d ON d.id = b.denom_id
   WHERE b.coin_id = ? AND b.status = 'active' ORDER BY d.value
@@ -55,6 +56,7 @@ const dollar = ledger.launchCoin(BOB, {
   denominations: [{ value: 1, faceName: 'One' }],
 });
 check('symbol defaults to $', db.prepare('SELECT symbol FROM coins WHERE id = ?').get(dollar).symbol === '$');
+ledger.publishSet(BOB, dollar, { listAll: false });
 
 console.log('\nlisting');
 const listing = market.listBill(ALICE, nftA.id, 60);
@@ -118,6 +120,7 @@ const spareId = ledger.launchCoin(ALICE, {
   name: 'Spares', ticker: 'SPARE', ink: '#fff', paper: '#000',
   denominations: [{ value: 20, faceName: 'Half' }, { value: 30, faceName: 'D' }, { value: 40, faceName: 'E' }],
 });
+ledger.publishSet(ALICE, spareId, { listAll: false });
 const spares = db.prepare(`
   SELECT b.*, d.value FROM bills b JOIN denominations d ON d.id = b.denom_id
   WHERE b.coin_id = ? AND b.status = 'active' ORDER BY d.value
@@ -142,20 +145,33 @@ console.log('\nledger is untouched by trading');
 check('token supply still balances', ledger.auditCoin(coinId).balanced,
   JSON.stringify(ledger.auditCoin(coinId)));
 
-console.log('\nbots');
+console.log('\ncollectors');
 const botIds = db.prepare('SELECT id FROM users WHERE is_bot = 1').all();
-check('bots exist', botIds.length === 4);
+check('collectors exist', botIds.length === 4);
+
+// They never make unsolicited offers now, so they need something put up
+// deliberately before they can do anything at all.
 let acted = 0;
+for (let i = 0; i < 50; i++) if (bots.tick()) acted++;
+check('collectors stay quiet when nothing is for trade', acted === 0, `${acted} actions`);
+check('and they made no offers',
+  db.prepare("SELECT COUNT(*) c FROM offers o JOIN users u ON u.id = o.buyer_id WHERE u.is_bot = 1").get().c === 0);
+
+const spare = db.prepare(`
+  SELECT b.id, d.value FROM bills b JOIN denominations d ON d.id = b.denom_id
+  WHERE b.owner_id = ? AND b.status = 'active'
+    AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.bill_id = b.id AND l.status='open') LIMIT 1
+`).get(ALICE);
+if (spare) market.listBill(ALICE, spare.id, Math.max(1, spare.value * 0.4));
+
 for (let i = 0; i < 200; i++) if (bots.tick()) acted++;
-check('bots took actions on their own', acted > 0, `${acted} actions`);
-check('bots never broke cash conservation',
+check('once something is listed they act', acted > 0, `${acted} actions`);
+check('collectors never broke cash conservation',
   Math.abs(market.totalCash() - WORLD) < 1e-6, String(market.totalCash()));
-check('bots never broke the token ledger', ledger.auditCoin(coinId).balanced);
+check('collectors never broke the token ledger', ledger.auditCoin(coinId).balanced);
 const botOwned = db.prepare("SELECT COUNT(*) c FROM bills b JOIN users u ON u.id = b.owner_id WHERE u.is_bot = 1 AND b.status='active'").get().c;
-const botOffers = db.prepare("SELECT COUNT(*) c FROM offers o JOIN users u ON u.id = o.buyer_id WHERE u.is_bot = 1 AND o.status='open'").get().c;
-check('collectors ended up holding cards or bidding on them', botOwned + botOffers > 0,
-  `owned ${botOwned}, bidding ${botOffers}`);
-check('no bot went into negative cash',
+check('a collector bought the listing', botOwned > 0, `owned ${botOwned}`);
+check('no collector went into negative cash',
   db.prepare('SELECT COUNT(*) c FROM users WHERE cash < 0').get().c === 0);
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

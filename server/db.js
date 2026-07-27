@@ -153,6 +153,9 @@ addColumn('users', 'is_bot', 'INTEGER NOT NULL DEFAULT 0');
 // NULL means it is live now; a future timestamp means it is a scheduled drop.
 addColumn('coins', 'drops_at', 'TEXT');
 addColumn('coins', 'kind', "TEXT NOT NULL DEFAULT 'collection'");
+// A set is private until its maker publishes it. Nobody -- and no collector
+// bot -- can touch it before then.
+addColumn('coins', 'published', 'INTEGER NOT NULL DEFAULT 0');
 
 const SEED_USERS = [
   ['byron', '#2f6fed', 0],

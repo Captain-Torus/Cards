@@ -55,8 +55,10 @@ export function Explore() {
                     {coin.tagline || `by @${coin.creator_handle}`}
                   </p>
                 </div>
-                <span className="text-xs font-bold tracking-widest px-2 py-1 rounded bg-black/30 text-brass-300 shrink-0">
-                  {coin.kind === 'single' ? '1 OF 1' : coin.ticker}
+                <span className={`text-xs font-bold tracking-widest px-2 py-1 rounded shrink-0 ${
+                  coin.published ? 'bg-black/30 text-brass-300' : 'bg-white/12 text-[#cfe0d6]'
+                }`}>
+                  {!coin.published ? 'DRAFT' : coin.kind === 'single' ? '1 OF 1' : coin.ticker}
                 </span>
               </div>
 

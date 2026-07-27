@@ -62,9 +62,10 @@ function validPrice(price) {
 // Lookups
 // ---------------------------------------------------------------------------
 
-/** A collection with a future drop time isn't tradeable yet. */
+/** A set that hasn't been published, or hasn't dropped yet, is off limits. */
 export function assertDropped(coinId) {
-  const coin = db.prepare("SELECT name, drops_at FROM coins WHERE id = ?").get(coinId);
+  const coin = db.prepare("SELECT name, drops_at, published FROM coins WHERE id = ?").get(coinId);
+  if (!coin?.published) throw new MarketError(`${coin?.name ?? 'That set'} hasn't been published yet.`);
   if (!coin?.drops_at) return;
   const live = db.prepare("SELECT datetime('now') >= ? AS ok").get(coin.drops_at).ok;
   if (!live) throw new MarketError(`${coin.name} hasn't dropped yet.`);

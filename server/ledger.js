@@ -14,7 +14,7 @@
 
 import { db, logEvent } from './db.js';
 import { gradeSerial, rollStar, rarityScore } from './rarity.js';
-import { openListingFor, openAuctionFor, clearMarketFor } from './market.js';
+import { openListingFor, openAuctionFor, clearMarketFor, listBill } from './market.js';
 
 class LedgerError extends Error {
   constructor(message) {
@@ -364,4 +364,50 @@ export const editCollection = db.transaction((userId, coinId, changes) => {
 
   logEvent('edit', userId, coinId, { collection: true });
   return db.prepare('SELECT * FROM coins WHERE id = ?').get(coinId);
+});
+
+
+/**
+ * Publishes a set: it becomes visible to everyone, and every card in it that
+ * you still own goes up for trade at its book value. Take individual ones
+ * down afterwards if you'd rather hold them.
+ */
+export const publishSet = db.transaction((userId, coinId, { listAll = true } = {}) => {
+  const coin = db.prepare('SELECT * FROM coins WHERE id = ?').get(coinId);
+  if (!coin) throw new LedgerError('No such set.');
+  if (coin.creator_id !== userId) throw new LedgerError('Only the maker can publish this.');
+  if (coin.published) throw new LedgerError('That set is already published.');
+
+  db.prepare('UPDATE coins SET published = 1 WHERE id = ?').run(coinId);
+
+  let listed = 0;
+  if (listAll) {
+    const mine = db.prepare(`
+      SELECT b.id, d.value FROM bills b
+      JOIN denominations d ON d.id = b.denom_id
+      WHERE b.coin_id = ? AND b.status = 'active' AND b.owner_id = ?
+    `).all(coinId, userId);
+    for (const card of mine) {
+      if (openListingFor(card.id) || openAuctionFor(card.id)) continue;
+      listBill(userId, card.id, card.value);
+      listed++;
+    }
+  }
+
+  logEvent('publish', userId, coinId, { listed });
+  return { published: true, listed };
+});
+
+/** Takes a set back off the market. Anything still listed comes down with it. */
+export const unpublishSet = db.transaction((userId, coinId) => {
+  const coin = db.prepare('SELECT * FROM coins WHERE id = ?').get(coinId);
+  if (!coin) throw new LedgerError('No such set.');
+  if (coin.creator_id !== userId) throw new LedgerError('Only the maker can do that.');
+
+  const cards = db.prepare("SELECT id FROM bills WHERE coin_id = ? AND status = 'active'").all(coinId);
+  for (const card of cards) clearMarketFor(card.id);
+
+  db.prepare('UPDATE coins SET published = 0 WHERE id = ?').run(coinId);
+  logEvent('unpublish', userId, coinId, {});
+  return { published: false };
 });

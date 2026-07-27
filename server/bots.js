@@ -39,7 +39,9 @@ function tryBuy(bot) {
     FROM listings l
     JOIN bills b ON b.id = l.bill_id
     JOIN denominations d ON d.id = b.denom_id
-    WHERE l.status = 'open' AND b.status = 'active' AND l.seller_id != ? AND l.price <= ?
+    JOIN coins co ON co.id = b.coin_id
+    WHERE l.status = 'open' AND b.status = 'active' AND co.published = 1
+      AND l.seller_id != ? AND l.price <= ?
   `).all(bot.id, bot.cash);
 
   const bargain = open.find((l) => l.price <= valuation(l, bot));
@@ -49,35 +51,16 @@ function tryBuy(bot) {
   return `bought a listing for ${bargain.price}`;
 }
 
-/** Bid on something it doesn't own. This is what makes offers show up for you. */
-function tryOffer(bot) {
-  const candidates = db.prepare(`
-    SELECT b.id, b.rarity_score, d.value
-    FROM bills b
-    JOIN denominations d ON d.id = b.denom_id
-    WHERE b.status = 'active' AND b.owner_id IS NOT NULL AND b.owner_id != ?
-      AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.bill_id = b.id AND o.buyer_id = ? AND o.status = 'open')
-    ORDER BY b.rarity_score DESC, RANDOM() LIMIT 12
-  `).all(bot.id, bot.id);
-
-  const target = pick(candidates);
-  if (!target) return null;
-
-  const bid = Math.round(valuation(target, bot) * jitter(0.55, 0.95) * 100) / 100;
-  if (bid <= 0 || bid > bot.cash) return null;
-
-  market.makeOffer(bot.id, target.id, bid);
-  return `bid ${bid} on #${target.id}`;
-}
-
 /** Put something it owns up for sale at a markup. */
 function tryList(bot) {
   const owned = db.prepare(`
     SELECT b.id, b.rarity_score, d.value
     FROM bills b
     JOIN denominations d ON d.id = b.denom_id
-    WHERE b.owner_id = ? AND b.status = 'active'
+    JOIN coins co ON co.id = b.coin_id
+    WHERE b.owner_id = ? AND b.status = 'active' AND co.published = 1
       AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.bill_id = b.id AND l.status = 'open')
+      AND NOT EXISTS (SELECT 1 FROM auctions a WHERE a.bill_id = b.id AND a.status = 'open')
     ORDER BY RANDOM() LIMIT 5
   `).all(bot.id);
 
@@ -98,7 +81,8 @@ function tryAccept(bot) {
     FROM offers o
     JOIN bills b ON b.id = o.bill_id
     JOIN denominations d ON d.id = b.denom_id
-    WHERE o.status = 'open' AND b.status = 'active' AND b.owner_id = ?
+    JOIN coins co ON co.id = b.coin_id
+    WHERE o.status = 'open' AND b.status = 'active' AND co.published = 1 AND b.owner_id = ?
     ORDER BY o.price DESC LIMIT 5
   `).all(bot.id);
 
@@ -119,7 +103,9 @@ function tryBid(bot) {
     FROM auctions a
     JOIN bills b ON b.id = a.bill_id
     JOIN denominations d ON d.id = b.denom_id
-    WHERE a.status = 'open' AND a.seller_id != ? AND datetime('now') < a.ends_at
+    JOIN coins co ON co.id = b.coin_id
+    WHERE a.status = 'open' AND co.published = 1 AND a.seller_id != ?
+      AND datetime('now') < a.ends_at
   `).all(bot.id);
 
   for (const a of live) {
@@ -139,7 +125,8 @@ function tryAuction(bot) {
     SELECT b.id, b.rarity_score, d.value
     FROM bills b
     JOIN denominations d ON d.id = b.denom_id
-    WHERE b.owner_id = ? AND b.status = 'active'
+    JOIN coins co ON co.id = b.coin_id
+    WHERE b.owner_id = ? AND b.status = 'active' AND co.published = 1
       AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.bill_id = b.id AND l.status = 'open')
       AND NOT EXISTS (SELECT 1 FROM auctions a WHERE a.bill_id = b.id AND a.status = 'open')
     ORDER BY b.rarity_score DESC LIMIT 4
@@ -154,15 +141,17 @@ function tryAuction(bot) {
   return `auctioned #${target.id} from ${start} for ${minutes}m`;
 }
 
-const ACTIONS = [tryOffer, tryBuy, tryBid, tryAccept, tryList, tryAuction];
+// Collectors never make unsolicited offers. They only act on things people
+// have deliberately put up: listings they can buy and auctions they can bid in.
+const ACTIONS = [tryBuy, tryBid, tryAccept, tryList, tryAuction];
 
 /** One bot takes one action, if it can find one worth taking. */
 export function tick() {
   const roster = bots();
   if (!roster.length) return null;
 
-  // Nothing to trade until somebody has minted something.
-  const anyBills = db.prepare("SELECT 1 FROM bills WHERE status = 'active' LIMIT 1").get();
+  // Nothing to trade until somebody publishes a set.
+  const anyBills = db.prepare("SELECT 1 FROM bills b JOIN coins c ON c.id = b.coin_id WHERE b.status = 'active' AND c.published = 1 LIMIT 1").get();
   if (!anyBills) return null;
 
   // Close out anything whose clock ran down before anyone acts.

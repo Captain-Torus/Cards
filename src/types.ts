@@ -43,6 +43,7 @@ export interface Coin {
   kind: 'collection' | 'single';
   drops_at: string | null;
   dropped: boolean;
+  published: number;
   seconds_to_drop: number | null;
   floor?: number | null;
   pieces?: Piece[];

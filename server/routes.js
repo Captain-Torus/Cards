@@ -79,8 +79,9 @@ router.get('/coins', wrap((_req, res) => {
            (SELECT COUNT(*) FROM denominations d WHERE d.coin_id = c.id) AS denom_count,
            (SELECT COUNT(*) FROM bills b WHERE b.coin_id = c.id AND b.status = 'active') AS bills_out
     FROM coins c JOIN users u ON u.id = c.creator_id
+    WHERE c.published = 1 OR c.creator_id = ?
     ORDER BY c.id DESC
-  `).all();
+  `).all(Number(_req.header('x-user-id')) || 0);
   for (const c of coins) {
     c.denominations = db.prepare('SELECT * FROM denominations WHERE coin_id = ? ORDER BY value DESC').all(c.id);
     const forSale = db.prepare(`
@@ -314,6 +315,16 @@ router.post('/piece/:id', wrap((req, res) => {
 router.post('/collection/:id', wrap((req, res) => {
   const user = actor(req);
   res.json(ledger.editCollection(user.id, Number(req.params.id), req.body));
+}));
+
+router.post('/collection/:id/publish', wrap((req, res) => {
+  const user = actor(req);
+  res.json(ledger.publishSet(user.id, Number(req.params.id), { listAll: req.body?.listAll !== false }));
+}));
+
+router.post('/collection/:id/unpublish', wrap((req, res) => {
+  const user = actor(req);
+  res.json(ledger.unpublishSet(user.id, Number(req.params.id)));
 }));
 
 router.post('/bots', wrap((req, res) => {

@@ -74,6 +74,9 @@ const dupe = await call('POST', '/api/coins', {
 check('duplicate ticker rejected with 400', dupe.status === 400, JSON.stringify(dupe.body));
 check('rejection explains itself', /already taken/i.test(dupe.body.error || ''), dupe.body.error);
 
+const pub = await call('POST', `/api/collection/${coinId}/publish`, { listAll: false });
+check('published over HTTP', pub.status === 200 && pub.body.published === true, JSON.stringify(pub.body));
+
 console.log('\npieces exist without minting');
 const coinAfter = await call('GET', `/api/coins/${coinId}`);
 check('a piece per price', coinAfter.body.pieces.length === 3, `got ${coinAfter.body.pieces?.length}`);
